@@ -10,7 +10,7 @@
 
 ## But how do I use it?
 1. Install Python 3.9 or newer, then `pip install -r requirements.txt`
-2. Add a row to the Data sheet for every run and save
+2. Add all your data into a sheet that fits the formatting example provided. 
 3. Run `python build_surface.py` (or `python build_surface.py my_file.xlsx -o index.html`)
 
 The page opens in your browser. Add `--no-open` to skip that and `--window 30 120` to change the default target window (it can also be changed live in the page).
