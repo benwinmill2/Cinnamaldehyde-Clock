@@ -1,6 +1,6 @@
 # Cinnamaldehyde clock reaction: reaction-time surface
 
-Reads a spreadsheet of runs, fits a model of reaction time against 2 M NaOH volume and acetone volume, and writes an interactive 3D page (`index.html`) you can rotate, zoom, hover and use to plan runs. Cinnamaldehyde is fixed at 0.5 mL and ethanol makes up 10 mL total.
+> Thanks Joey for being a great Co-project manager. Thanks to the whole team for gathering our data and not asking too many questions. Fishing trip coming soon...
 
 ## Files
 - `clock_reaction_data.xlsx`: the data (Data sheet) and instructions (Instructions sheet)
@@ -8,14 +8,14 @@ Reads a spreadsheet of runs, fits a model of reaction time against 2 M NaOH volu
 - `template.html`: the page layout the program fills in (keep it next to the script)
 - `requirements.txt`: Python packages
 
-## Use
+## But how do I use it?
 1. Install Python 3.9 or newer, then `pip install -r requirements.txt`
 2. Add a row to the Data sheet for every run and save
 3. Run `python build_surface.py` (or `python build_surface.py my_file.xlsx -o index.html`)
 
 The page opens in your browser. Add `--no-open` to skip that and `--window 30 120` to change the default target window (it can also be changed live in the page).
 
-## Data columns
+## The data you need
 | Column | Needed | Meaning |
 |---|---|---|
 | NaOH_mL | yes | mL of 2 M NaOH |
@@ -28,7 +28,7 @@ The page opens in your browser. Add `--no-open` to skip that and `--window 30 12
 
 Put each replicate on its own row. Runs with the same NaOH and acetone volumes are averaged. Rows with bad values are skipped and reported with their spreadsheet row number. CSV files work too. For Google Sheets, use File > Download > Microsoft Excel (.xlsx) or CSV, then run the program on the download.
 
-## Page controls
+## What can it do? 
 - Measured points, extrapolated region (grey) on or off
 - Show only 30 to 120 s (editable): removes everything outside the window, surface and points
 - Predict a run: type volumes to get the predicted time, ethanol needed and whether it is near data
