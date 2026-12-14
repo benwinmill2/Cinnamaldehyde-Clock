@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cinnamaldehyde clock reaction: time surface</title>
+<meta name="claude:search" content="Interactive 3D surface of cinnamaldehyde clock reaction time against 2 M NaOH volume and acetone volume, fitted to a team spreadsheet of runs. Rotate, zoom and hover to read predicted seconds, use the calculator to plan runs, and switch on a time window that hides everything outside it. Similar to a response surface plot.">
+<style>
+:root{--bg:#fff;--fg:#1d2433;--mut:#5b6577;--card:#f2f4f8;--line:#d3d9e3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171d;--fg:#e6e9f0;--mut:#9aa3b5;--card:#1d222b;--line:#333b49}}
+:root[data-theme="dark"]{--bg:#14171d;--fg:#e6e9f0;--mut:#9aa3b5;--card:#1d222b;--line:#333b49}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Arial,Helvetica,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:1.3rem;margin:0 0 4px}
+p{margin:0 0 8px}.mut{color:var(--mut);font-size:.88rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0}
+#plot{height:64vh;min-height:440px;width:100%}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+label{display:inline-flex;gap:6px;align-items:center}
+input[type=number]{width:76px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
+button{padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit;cursor:pointer}
+#out{margin-top:8px;font-weight:bold}
+.sw{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+code{font-size:.85rem;word-break:break-word}
+ul{margin:4px 0 8px;padding-left:20px}
+</style></head><body><main>
+<h1>Cinnamaldehyde clock reaction: reaction time surface</h1>
+<p class="mut">Fitted surface for planning runs. Cinnamaldehyde fixed at 0.5 mL; ethanol makes up 10 mL total. Drag to rotate, scroll or pinch to zoom, right-drag to pan, hover for values.</p>
+<div class="card row">
+<label><input type="checkbox" id="cpts" checked> Measured points</label>
+<label><input type="checkbox" id="cext" checked> Extrapolated region</label>
+<label><input type="checkbox" id="cwin"> Show only</label>
+<label><input type="number" id="wlo" step="5" min="0"> to <input type="number" id="whi" step="5" min="1"> s</label>
+<button id="rst" type="button">Reset view</button>
+</div>
+<div id="plot"></div>
+<p class="mut"><span class="sw" style="background:#21918c"></span>Coloured: near measured data &nbsp; <span class="sw" style="background:#a8b0bf"></span>Grey: extrapolation &nbsp; <span class="sw" style="background:#ff7f0e"></span>Orange: measured (replicates averaged) &nbsp; <span class="sw" style="background:#e11d48"></span>Rose lines: window limits &nbsp; With “Show only” on, everything outside the window is removed. Times above <span id="zc"></span> s are cut off.</p>
+<div class="card"><strong>Predict a run</strong>
+<div class="row" style="margin-top:8px">
+<label>NaOH 2 M (mL) <input type="number" id="ox" min="0.1" step="0.1"></label>
+<label>Acetone (mL) <input type="number" id="oa" min="0.01" step="0.05"></label>
+</div><div id="out"></div></div>
+<div class="card"><strong>Fit summary</strong>
+<p class="mut" id="src" style="margin-top:6px"></p>
+<p class="mut">Model: <code id="eq"></code></p>
+<p class="mut" id="err"></p>
+<ul class="mut" id="cv"></ul>
+<p class="mut" id="cvn"></p>
+<p class="mut">Coloured means a measured condition lies within <span id="rad"></span> of that point; grey is extrapolation. The NaOH and acetone interaction is inferred from the data you have, so confirm any grey-region prediction with a real run.</p></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<script>
+const C=__CONFIG__;
+const P=C.P;
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const T=(x,a)=>Math.exp(P.A-P.p*Math.log(x)+Math.log(1+Math.pow(P.k*Math.pow(x/3.6,P.q)/a,P.m)));
+const sup=(x,a)=>C.pts.some(p=>Math.pow((x-p.x)/C.rad[0],2)+Math.pow((a-p.a)/C.rad[1],2)<=1);
+const f3=v=>v.toFixed(3);
+$('wlo').value=C.win[0];$('whi').value=C.win[1];$('ox').value=C.def[0];$('oa').value=C.def[1];$('zc').textContent=C.zclip;
+$('rad').textContent=C.rad[0]+' mL NaOH and '+C.rad[1]+' mL acetone';
+$('src').textContent='Data: '+C.source+' \u00b7 '+C.stats.runs+' runs, '+C.stats.conds+' distinct conditions, '+C.stats.nseries+' series \u00b7 built '+C.made+'.';
+$('eq').textContent='t = '+Math.exp(P.A).toFixed(1)+' \u00d7 NaOH^(\u2212'+f3(P.p)+') \u00d7 [1 + ('+f3(P.k)+' \u00d7 (NaOH/3.6)^('+f3(P.q)+') / acetone)^'+f3(P.m)+']   (t in s; NaOH and acetone in mL)';
+$('err').textContent='Typical in-sample error: about \u00b1'+C.stats.rmse_pct.toFixed(0)+'%. '+C.stats.cv_label;
+for(const r of C.stats.cv){const li=document.createElement('li');li.textContent=r.name+': about \u00b1'+r.pct.toFixed(0)+'% error ('+r.n+' conditions predicted)';$('cv').appendChild(li);}
+$('cvn').textContent=C.stats.cv.length?'A large error means that group is the only data in its region, so the other data cannot predict it.':'';
+const xs=[],ys=[];
+const NX=161,NY=111;
+for(let i=0;i<NX;i++)xs.push(+(C.xr[0]+i*(C.xr[1]-C.xr[0])/(NX-1)).toFixed(4));
+for(let j=0;j<NY;j++)ys.push(+(C.yr[0]+j*(C.yr[1]-C.yr[0])/(NY-1)).toFixed(5));
+const M=ys.map(a=>xs.map(x=>sup(x,a)));
+const R=ys.map(a=>xs.map(x=>T(x,a)));
+function nbNot(j,i){for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const r=M[j+dj];if(r&&r[i+di]===false)return true;}return false;}
+const cam0={eye:{x:1.7,y:-1.7,z:0.9}};
+const ht='NaOH %{x:.2f} mL<br>Acetone %{y:.3f} mL<br>Time %{z:.0f} s';
+function state(){const lo=+$('wlo').value,hi=+$('whi').value;const ok=hi>lo&&lo>=0;return {on:$('cwin').checked&&ok,ok:ok,lo:lo,hi:hi};}
+function traces(c,S){
+  const lim=S.on?[S.lo,S.hi]:[0,C.zclip];
+  const layer=keep=>R.map((row,j)=>row.map((v,i)=>(keep(j,i)&&v>=lim[0]&&v<=lim[1])?v:null));
+  const cont=S.ok?{z:{show:true,start:S.lo,end:S.hi,size:S.hi-S.lo,usecolormap:false,color:'#e11d48',width:4}}:{};
+  const pp=C.pts.filter(p=>!S.on||(p.t>=S.lo&&p.t<=S.hi));
+  const cb={title:{text:'Time (s)',font:{color:css('--fg')}},len:0.6,thickness:14,tickfont:{color:css('--fg')}};
+  return [
+    {type:'surface',x:xs,y:ys,z:layer((j,i)=>!M[j][i]||nbNot(j,i)),colorscale:[[0,'#a8b0bf'],[1,'#a8b0bf']],showscale:false,opacity:0.5,contours:cont,hovertemplate:ht+'<br><i>extrapolated</i><extra></extra>',visible:$('cext').checked},
+    {type:'surface',x:xs,y:ys,z:layer((j,i)=>M[j][i]),colorscale:'Viridis',cmin:C.cmin,cmax:C.cmax,contours:cont,hovertemplate:ht+'<extra></extra>',colorbar:cb},
+    {type:'scatter3d',mode:'markers',x:pp.map(p=>p.x),y:pp.map(p=>p.a),z:pp.map(p=>p.t),text:pp.map(p=>p.s+' ('+p.n+(p.n>1?' runs':' run')+')'),marker:{size:3.5,color:'#ff7f0e',line:{color:'#333',width:0.5}},hovertemplate:'%{text}<br>NaOH %{x} mL<br>Acetone %{y} mL<br>Measured %{z:.1f} s<extra></extra>',visible:$('cpts').checked},
+    {type:'scatter3d',mode:'markers',x:c?[c.x]:[],y:c?[c.a]:[],z:c?[c.t]:[],marker:{size:7,symbol:'diamond',color:'#2563eb',line:{color:'#fff',width:1}},hoverinfo:'skip'}
+  ];
+}
+function layout(S){
+  const fg=css('--fg'),gr=css('--line');
+  const ax=(t,r)=>({title:{text:t},range:r,color:fg,gridcolor:gr,zerolinecolor:gr,showbackground:false});
+  const zr=S.on?[Math.floor(S.lo*0.8),Math.ceil(S.hi*1.05)]:[0,C.zclip];
+  return {uirevision:'keep',paper_bgcolor:'rgba(0,0,0,0)',font:{color:fg,family:'Arial, Helvetica, sans-serif',size:12},margin:{l:0,r:0,t:0,b:0},showlegend:false,
+    scene:{xaxis:ax('NaOH, 2 M (mL)',C.xr),yaxis:ax('Acetone (mL)',C.yr),zaxis:ax('Time (seconds)',zr),aspectmode:'manual',aspectratio:{x:1.3,y:1,z:0.85},camera:cam0}};
+}
+function calc(S){
+  const x=parseFloat($('ox').value),a=parseFloat($('oa').value),out=$('out');
+  if(!(x>0)||!(a>0)||x+a+0.5>10){out.textContent='Enter positive volumes (NaOH + acetone + 0.5 mL cinnamaldehyde must fit in 10 mL).';return null;}
+  const t=T(x,a),s=sup(x,a),lo=S.ok?S.lo:C.win[0],hi=S.ok?S.hi:C.win[1],inw=t>=lo&&t<=hi;
+  out.textContent='Predicted time \u2248 '+t.toFixed(0)+' s \u00b7 ethanol to reach 10 mL: '+(9.5-x-a).toFixed(2)+' mL \u00b7 '+(s?'near measured data (typical error \u00b1'+C.stats.rmse_pct.toFixed(0)+'%)':'extrapolated, treat as a rough guess')+' \u00b7 '+(inw?'inside':'outside')+' the '+lo+'\u2013'+hi+' s window';
+  return (S.on&&(t<S.lo||t>S.hi))?null:{x:x,a:a,t:t};
+}
+function draw(){const S=state();Plotly.react('plot',traces(calc(S),S),layout(S),{responsive:true,displaylogo:false});}
+['cpts','cwin','cext'].forEach(id=>$(id).addEventListener('change',draw));
+['wlo','whi','ox','oa'].forEach(id=>$(id).addEventListener('input',draw));
+$('rst').addEventListener('click',()=>Plotly.relayout('plot',{'scene.camera':cam0}));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+draw();
+</script></body></html>
